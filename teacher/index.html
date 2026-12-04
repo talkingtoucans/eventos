@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teacher · Confirmações · Talking Toucans</title>
+<link rel="icon" href="../assets/toucan-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--orange:#FF8118;--ink:#211509;--pink:#F84481;--teal:#1CC1BA;--peri:#8196E5;--yellow:#FEBD17;--cream:#F7EEE5}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Quicksand,sans-serif;background:var(--cream) url("../assets/background-claro.png") center/cover no-repeat fixed;color:var(--ink);padding:24px 18px 100px}
+.wrap{max-width:900px;margin:0 auto}
+h1,h2,h3{font-family:Fredoka}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top img{height:56px}
+.top h1{font-size:30px;flex:1}
+.btn{font-family:Fredoka;font-weight:600;font-size:14px;border:none;border-radius:10px;height:38px;padding:0 14px;cursor:pointer;background:#fff;color:var(--ink)}
+.btn.main{background:var(--orange);color:#fff}
+.login{max-width:340px;margin:80px auto;text-align:center;background:var(--cream);border-radius:28px 28px 28px 6px;padding:30px;transform:rotate(-1.5deg);box-shadow:0 10px 30px rgba(33,21,9,.12)}
+.login img{height:80px}
+.login h2{margin:10px 0 16px}
+.login input{width:100%;font-family:Quicksand;font-weight:600;font-size:15px;height:42px;padding:0 14px;border-radius:12px;border:none;background:#fff;margin-bottom:12px}
+.login input:focus{outline:2px solid var(--peri)}
+.login .btn{width:100%;height:46px;font-size:16px;border-radius:14px}
+.err{color:#c8243f;font-weight:700;margin-top:10px;min-height:20px}
+.group{margin-top:30px}
+.group>h2{font-size:20px;display:inline-block;padding:4px 14px;border-radius:10px;color:#4A1B0C}
+.g-kids>h2{background:var(--orange)} .g-adults>h2{background:var(--pink);color:#4B1528}
+.ev{background:#fff;border-radius:18px;margin-top:14px;overflow:hidden}
+.ev-h{padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #F0E9DD}
+.ev-h h3{font-size:18px;flex:1;min-width:180px}
+.stat{font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;background:#F1EFE8;color:#5F5E5A}
+.stat.yes{background:#E4F5F3;color:#12968F} .stat.no{background:#FDE7EF;color:#993556}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid rgba(33,21,9,.08);vertical-align:top}
+th{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7a6855}
+tr.no td{color:#9b8a78}
+tr.old td{opacity:.45;text-decoration:line-through}
+.del{background:none;border:none;cursor:pointer;font-size:16px;opacity:.5}
+.del:hover{opacity:1}
+.none{padding:16px 18px;color:#7a6855;font-weight:600}
+.small{font-size:13px;color:#7a6855;font-weight:600}
+.tools{display:flex;gap:10px;flex-wrap:wrap;padding:10px 18px 14px}
+.tools .btn{font-size:13px;background:var(--cream)}
+.hint{margin-top:8px}
+</style>
+</head>
+<body><div class="wrap" id="app"></div>
+<script>
+const sb = supabase.createClient('https://azozqixdyyvijtabvglj.supabase.co','sb_publishable_TCXhWZpW05yEV6aONMsszw_kqPlA0lb');
+const EVENTS = [
+  {id:'spelling-bee', tab:'kids', name:'🐝 Toucan Spelling Bee', when:'Seg 14/12 · 14h'},
+  {id:'sunday-funday', tab:'kids', name:'🌳 Sunday Funday', when:'Dom 20/12 · 10h'},
+  {id:'show-and-tell', tab:'adults', name:'💬 Show & Tell', when:'Ter 15/12 · 20h'},
+  {id:'coffee-break', tab:'adults', name:'☕ Coffee Break Campinas', when:'Dom 20/12 · 15h30 · Vila do Grão'},
+  {id:'coffee-break-curitiba', tab:'adults', name:'☕ Coffee Break Curitiba', when:'Dom 10/01 · 15h30 · Prestinaria'},
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = d => new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let PASS = sessionStorage.getItem('tt_ev_pass') || '';
+let ROWS = [];
+
+function loginView(msg){
+  $('#app').innerHTML = `<div class="login"><img src="../assets/toucan-icon.png" alt=""><h2>Confirmações dos eventos</h2>
+    <input id="pw" type="password" placeholder="Senha da teacher"><button class="btn main" id="go">Entrar</button><div class="err">${msg||''}</div></div>`;
+  $('#go').onclick = () => { PASS = $('#pw').value.trim(); load(); };
+  $('#pw').onkeydown = e => { if(e.key==='Enter') $('#go').click(); };
+  $('#pw').focus();
+}
+
+async function load(){
+  const { data, error } = await sb.rpc('event_rsvp_list', { p_pass: PASS });
+  if(error){
+    console.error(error); sessionStorage.removeItem('tt_ev_pass');
+    return loginView(/senha/i.test(error.message) ? 'Senha errada 🙈' : 'Não consegui carregar. A tabela já foi criada no Supabase?');
+  }
+  sessionStorage.setItem('tt_ev_pass', PASS);
+  ROWS = data; render();
+}
+
+/* última resposta por nome em cada evento vale; as anteriores aparecem riscadas */
+function latestIds(rows){
+  const m = new Map();
+  rows.forEach(r => m.set(r.name.trim().toLowerCase(), r.id));
+  return new Set(m.values());
+}
+
+function evBlock(ev){
+  const rows = ROWS.filter(r=>r.event_id===ev.id);
+  const live = latestIds(rows);
+  const cur = rows.filter(r=>live.has(r.id));
+  const yes = cur.filter(r=>r.going), no = cur.filter(r=>!r.going);
+  let stats = `<span class="stat yes">✅ Vão: ${yes.length}</span><span class="stat no">❌ Não vão: ${no.length}</span>`;
+  if(ev.id==='sunday-funday'){
+    stats += `<span class="stat">🧒 Crianças: ${yes.reduce((a,r)=>a+(r.kids||0),0)}</span><span class="stat">🧑 Adultos: ${yes.reduce((a,r)=>a+(r.adults||0),0)}</span>`;
+  }
+  if(ev.id==='show-and-tell'){
+    stats += `<span class="stat">🎤 Vão se apresentar: ${yes.filter(r=>(r.presenting||'').startsWith('Sim')).length}</span><span class="stat">🤔 Talvez: ${yes.filter(r=>r.presenting==='Talvez').length}</span>`;
+  }
+  const extraH = ev.id==='spelling-bee' ? '<th>Nível</th>' : ev.id==='sunday-funday' ? '<th>Crianças</th><th>Adultos</th>' : ev.id==='show-and-tell' ? '<th>Apresentação</th>' : '';
+  const extra = r => ev.id==='spelling-bee' ? `<td>${esc(r.level||'—')}</td>` : ev.id==='sunday-funday' ? `<td>${r.kids??'—'}</td><td>${r.adults??'—'}</td>` : ev.id==='show-and-tell' ? `<td>${esc(r.presenting||'—')}</td>` : '';
+  const sorted = [...rows].sort((a,b)=> (live.has(b.id)-live.has(a.id)) || (b.going-a.going) || a.name.localeCompare(b.name));
+  const table = rows.length ? `<table><thead><tr><th>Nome</th><th>Resposta</th>${extraH}<th>Quando</th><th></th></tr></thead><tbody>
+    ${sorted.map(r=>`<tr class="${!live.has(r.id)?'old':(r.going?'':'no')}"><td><b>${esc(r.name)}</b></td><td>${r.going?'✅ Vai':'❌ Não vai'}</td>${extra(r)}<td class="small">${fmt(r.created_at)}</td>
+      <td><button class="del" title="Apagar" data-id="${r.id}" data-name="${esc(r.name)}">🗑️</button></td></tr>`).join('')}
+    </tbody></table>` : '<div class="none">Ninguém respondeu ainda.</div>';
+  return `<div class="ev"><div class="ev-h"><h3>${ev.name} <span class="small">· ${ev.when}</span></h3>${stats}</div>${table}
+    ${yes.length?`<div class="tools"><button class="btn" data-copy="${ev.id}">📋 Copiar lista de quem vai</button></div>`:''}</div>`;
+}
+
+function render(){
+  $('#app').innerHTML = `<div class="top"><img src="../assets/toucan-icon.png" alt=""><h1>Confirmações dos eventos</h1>
+      <button class="btn" id="ref">🔄 Atualizar</button><button class="btn" id="out">Sair</button></div>
+    <p class="small hint">Se a mesma pessoa respondeu mais de uma vez, vale a última resposta (as anteriores aparecem riscadas). Total de respostas: ${ROWS.length}.</p>
+    <section class="group g-kids"><h2>Talking Toucans KIDS</h2>${EVENTS.filter(e=>e.tab==='kids').map(evBlock).join('')}</section>
+    <section class="group g-adults"><h2>Talking Toucans ADULTS</h2>${EVENTS.filter(e=>e.tab==='adults').map(evBlock).join('')}</section>`;
+  $('#ref').onclick = load;
+  $('#out').onclick = () => { sessionStorage.removeItem('tt_ev_pass'); PASS=''; loginView(); };
+  document.querySelectorAll('.del').forEach(b => b.onclick = async () => {
+    if(!confirm(`Apagar a resposta de "${b.dataset.name}"? Isso não dá pra desfazer.`)) return;
+    const { error } = await sb.rpc('event_rsvp_delete', { p_pass: PASS, p_id: +b.dataset.id });
+    if(error){ alert('Não consegui apagar: '+error.message); return; }
+    load();
+  });
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const ev = EVENTS.find(e=>e.id===b.dataset.copy);
+    const rows = ROWS.filter(r=>r.event_id===ev.id); const live = latestIds(rows);
+    const txt = ev.name+' ('+ev.when+')\n'+rows.filter(r=>live.has(r.id)&&r.going).map((r,i)=>`${i+1}. ${r.name}`+(r.level?` (${r.level})`:'')+(r.kids?` · ${r.kids} criança(s), ${r.adults} adulto(s)`:'')+(r.presenting?` · ${r.presenting}`:'')).join('\n');
+    try{ await navigator.clipboard.writeText(txt); b.textContent='✅ Copiado!'; }catch(e){ prompt('Copie a lista:', txt); }
+  });
+}
+
+PASS ? load() : loginView();
+</script>
+</body>
+</html>

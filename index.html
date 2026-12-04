@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eventos de Fim de Ano · Talking Toucans</title>
+<meta name="description" content="Fique por dentro dos eventos de fim de ano da Talking Toucans e confirme sua presença.">
+<link rel="icon" href="assets/toucan-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* Mesmo visual do app interno da Talking Toucans (global.css) */
+:root{
+  --tt-creme:#F7EEE5; --tt-preto:#211509; --tt-laranja:#FF8118; --tt-teal:#1CC1BA; --tt-rosa:#F84481;
+  --tt-periwinkle:#8196E5; --tt-amarelo:#FEBD17; --tt-rosa-claro:#FCB9DA;
+  --tt-texto-muted:#7A6A58; --tt-texto-hint:#A8977F; --tt-borda:#F0E9DD; --tt-campo-bg:#F7EEE5;
+  --tt-tag-teal-bg:#E4F5F3; --tt-tag-teal-texto:#12968F;
+  --tt-tag-rosa-bg:#FDE7EF; --tt-tag-rosa-texto:#993556;
+  --tt-tag-amarelo-bg:#FAEEDA; --tt-tag-amarelo-texto:#854F0B;
+  --tt-tag-periwinkle-bg:#EBEEFB; --tt-tag-periwinkle-texto:#5568C9;
+  --tt-tag-cinza-bg:#F1EFE8; --tt-tag-cinza-texto:#5F5E5A;
+  --tt-tag-coral-bg:#FAECE7; --tt-tag-coral-texto:#993C1D;
+  --tt-font-titulo:'Fredoka',sans-serif; --tt-font-texto:'Quicksand',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--tt-creme) url('assets/background-claro.png') center/cover no-repeat fixed;color:var(--tt-preto);
+  font-family:var(--tt-font-texto);-webkit-font-smoothing:antialiased;padding-bottom:80px}
+h1,h2,h3{font-family:var(--tt-font-titulo);font-weight:700}
+button{font-family:var(--tt-font-texto);cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+
+/* topo — mesmo estilo da tela de login do app */
+.hero{position:relative;background:var(--tt-periwinkle);overflow:hidden;padding:34px 16px 46px}
+.star{position:absolute;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.hero-card{position:relative;max-width:440px;margin:0 auto;background:var(--tt-creme);border-radius:28px 28px 28px 6px;padding:26px 24px 24px;transform:rotate(-1.2deg);text-align:center}
+.hero-card img{width:58px;height:58px;object-fit:contain;transform:rotate(6deg);display:block;margin:0 auto 10px}
+.hero-card .nome{font-family:var(--tt-font-titulo);font-size:15px;font-weight:600;color:var(--tt-texto-muted)}
+.hero-card h1{font-size:30px;line-height:1.05;margin-top:2px}
+.hero-card .pill-rosa{display:inline-block;background:var(--tt-rosa);color:#4B1528;font-size:12px;font-weight:600;padding:3px 12px;border-radius:8px;margin-top:10px}
+.hero-card p{font-size:14px;font-weight:600;line-height:1.5;color:var(--tt-texto-muted);margin-top:12px}
+.hero-card p b{color:var(--tt-preto)}
+
+/* abas — mesma caixa branca + pílula laranja do menu do app */
+.abas{position:sticky;top:0;z-index:20;padding:12px 0;margin-top:-26px}
+.abas-caixa{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 6px 20px rgba(33,21,9,.10)}
+.aba{display:flex;align-items:center;justify-content:center;gap:10px;border:none;background:transparent;border-radius:12px;padding:10px 8px;color:var(--tt-preto);text-align:left}
+.aba i{font-size:24px;color:var(--tt-texto-muted)}
+.aba small{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--tt-texto-hint);line-height:1.1}
+.aba b{display:block;font-family:var(--tt-font-titulo);font-size:20px;font-weight:700;line-height:1.1}
+.aba.on{background:var(--tt-laranja)}
+.aba.on i,.aba.on small,.aba.on b{color:#4A1B0C}
+
+.secao{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 12px}
+.secao span{font-family:var(--tt-font-titulo);font-weight:700;font-size:22px}
+.secao em{font-style:normal;font-size:12px;font-weight:600;color:var(--tt-texto-hint)}
+
+/* cards — .tt-card */
+.eventos{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+@media (min-width:640px){ .eventos{grid-template-columns:1fr 1fr} }
+.card{background:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column}
+.card .ficha{grid-template-columns:1fr 1fr;margin-top:14px}
+.capa{display:block;width:calc(100% + 36px);margin:-18px -18px 0;aspect-ratio:12/5;object-fit:cover;border-radius:18px 18px 0 0;background:var(--tt-campo-bg)}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.card-sub{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;font-weight:600;color:var(--tt-texto-muted);line-height:1.35}
+.card-sub i{flex:0 0 32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.card-status{display:flex;align-items:center;gap:8px;margin-top:14px;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;line-height:1.35}
+.card-status i{font-size:18px;flex-shrink:0}
+.card-status.sim{background:var(--tt-tag-teal-bg);color:var(--tt-tag-teal-texto)}
+.card-status.nao{background:var(--tt-tag-cinza-bg);color:var(--tt-tag-cinza-texto)}
+.btn-confirmar{width:100%;height:46px;margin-top:14px;border-radius:12px;border:none;background:var(--tt-laranja);color:var(--tt-creme);font-family:var(--tt-font-titulo);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-confirmar.mudar-resp{background:var(--tt-campo-bg);color:var(--tt-preto)}
+.mais{margin-top:10px;width:100%;background:none;border:none;font-family:var(--tt-font-titulo);font-weight:600;font-size:13px;letter-spacing:.06em;color:var(--tt-texto-muted);display:flex;align-items:center;justify-content:center;gap:6px;padding:6px}
+.mais i{transition:transform .2s}
+.card.aberto .mais i{transform:rotate(180deg)}
+.detalhes{display:none;margin-top:6px;padding-top:4px;border-top:1px solid var(--tt-borda)}
+.card.aberto .detalhes{display:block}
+
+/* pop-up — mesmo padrão .tt-modal do app */
+.modal-fundo{position:fixed;inset:0;background:rgba(33,21,9,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-fundo.aberto{display:flex}
+.modal{background:var(--tt-creme);border-radius:18px;width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--tt-borda)}
+.modal-topo b{font-family:var(--tt-font-titulo);font-weight:700;font-size:17px;display:block}
+.modal-topo small{font-size:12px;font-weight:600;color:var(--tt-texto-muted)}
+.modal-fechar{background:none;border:none;font-size:22px;color:var(--tt-texto-muted)}
+.modal-corpo{padding:16px 18px 18px;overflow-y:auto}
+.modal .campo input,.modal .campo select,.modal .opcao{background:#fff}
+.modal .ok + .btn{width:100%;margin-top:12px}
+.card-topo{display:flex;gap:12px;align-items:flex-start}
+.icone{flex:0 0 44px;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.card-topo h2{font-size:21px;line-height:1.15}
+.card-topo .sub{font-size:13px;font-weight:600;color:var(--tt-texto-muted);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{font-size:11px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap;display:inline-block;border:2px solid #fff}
+
+/* ficha — label em cima, valor em caixinha creme com ícone */
+.ficha{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.ficha .full{grid-column:1/-1}
+.f-label{font-size:12px;color:var(--tt-texto-muted);font-weight:600;margin-bottom:5px}
+.f-box{display:flex;align-items:center;gap:8px;min-height:40px;border-radius:10px;background:var(--tt-campo-bg);padding:8px 12px;font-size:14px;font-weight:600;line-height:1.3}
+.f-box i{color:var(--tt-texto-muted);font-size:16px;flex-shrink:0}
+.f-box.breve{color:var(--tt-tag-periwinkle-texto);background:var(--tt-tag-periwinkle-bg)}
+.f-box.breve i{color:var(--tt-tag-periwinkle-texto)}
+
+.desc{font-size:14px;line-height:1.55;color:var(--tt-preto);margin-top:16px}
+.titulo-mini{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--tt-texto-hint);text-transform:uppercase;margin:16px 0 8px}
+.itens{list-style:none;display:flex;flex-direction:column;gap:8px}
+.itens li{display:flex;gap:10px;font-size:14px;line-height:1.45}
+.itens li i{flex:0 0 28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.itens b{font-weight:700}
+
+.btn-sec{height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--tt-campo-bg);color:var(--tt-preto);font-family:var(--tt-font-titulo);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-top:14px}
+
+/* confirmação */
+.rsvp{margin-top:18px;padding-top:16px;border-top:1px solid var(--tt-borda)}
+.rsvp .secao-titulo{font-family:var(--tt-font-titulo);font-weight:700;font-size:18px;color:var(--tt-laranja)}
+.rsvp .dica{font-size:12px;color:var(--tt-texto-muted);font-weight:600;margin:2px 0 12px}
+.campo{margin-bottom:12px}
+.campo label{display:block;font-size:12px;color:var(--tt-texto-muted);font-weight:600;margin-bottom:5px}
+.campo input,.campo select{width:100%;height:42px;border-radius:10px;background:var(--tt-campo-bg);border:none;padding:0 12px;font-size:15px;font-family:var(--tt-font-texto);font-weight:600;color:var(--tt-preto)}
+.campo input:focus,.campo select:focus{outline:2px solid var(--tt-periwinkle)}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opcoes{display:flex;flex-wrap:wrap;gap:6px}
+.opcao{height:34px;padding:0 12px;border-radius:10px;border:none;background:var(--tt-campo-bg);font-size:13px;font-weight:600;color:var(--tt-preto)}
+.opcao.on{background:var(--tt-periwinkle);color:#fff}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.btn{height:44px;border-radius:12px;border:none;font-family:var(--tt-font-titulo);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.sim{background:var(--tt-laranja);color:var(--tt-creme)}
+.btn.nao{background:var(--tt-campo-bg);color:var(--tt-preto)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.erro{color:var(--tt-tag-rosa-texto);font-size:13px;font-weight:600;margin-top:10px;display:none}
+.ok{display:flex;gap:12px;align-items:center;background:var(--tt-tag-teal-bg);border-radius:14px;padding:14px}
+.ok.nao{background:var(--tt-tag-cinza-bg)}
+.ok i.grande{font-size:28px;color:var(--tt-tag-teal-texto)}
+.ok.nao i.grande{color:var(--tt-tag-cinza-texto)}
+.ok b{font-family:var(--tt-font-titulo);font-size:16px;display:block}
+.ok p{font-size:13px;color:var(--tt-texto-muted);font-weight:600;line-height:1.4}
+.mudar{background:none;border:none;font-size:12px;font-weight:700;color:var(--tt-texto-muted);text-decoration:underline;margin-top:8px}
+
+.vazio{text-align:center;font-size:14px;color:var(--tt-texto-muted);padding:30px}
+footer{text-align:center;margin-top:30px;font-size:12px;font-weight:600;color:var(--tt-texto-hint)}
+footer img{height:70px;display:block;margin:0 auto 4px}
+.onde{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;margin-top:14px;min-height:46px;padding:8px 12px;border-radius:12px;font-family:var(--tt-font-titulo);font-weight:700;font-size:16px;letter-spacing:.06em;text-decoration:none}
+.onde i{font-size:19px}
+.onde span{font-weight:600;letter-spacing:.03em}
+.onde em{font-style:normal;font-family:var(--tt-font-texto);font-size:12px;font-weight:700;letter-spacing:0;text-decoration:underline;opacity:.8;margin-left:4px}
+.onde.online{background:var(--tt-tag-periwinkle-bg);color:var(--tt-tag-periwinkle-texto)}
+.onde.presencial{background:var(--tt-tag-teal-bg);color:var(--tt-tag-teal-texto)}
+.onde + .card-acao .btn-confirmar,.onde + .card-acao .card-status{margin-top:10px}
+@media (max-width:420px){ .card{padding:16px} .capa{width:calc(100% + 32px);margin:-16px -16px 0} .onde{font-size:15px} .card .f-box{font-size:13px;padding:8px 10px;gap:6px;white-space:nowrap} .aba{gap:8px} .aba i{font-size:20px} .aba b{font-size:18px} }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="star" style="top:-18px;left:14px;width:56px;height:56px;background:var(--tt-amarelo);transform:rotate(-8deg)"></div>
+  <div class="star" style="bottom:20px;left:-20px;width:44px;height:44px;background:var(--tt-creme);transform:rotate(14deg)"></div>
+  <div class="star" style="top:34px;right:-14px;width:70px;height:70px;background:var(--tt-rosa);transform:rotate(10deg)"></div>
+  <div class="star" style="bottom:-16px;right:60px;width:38px;height:38px;background:var(--tt-teal);transform:rotate(-20deg)"></div>
+  <div class="hero-card">
+    <img src="assets/toucan-icon.png" alt="">
+    <div class="nome">talking toucans</div>
+    <h1>final de ano chegando! 🎉</h1>
+    <span class="pill-rosa">eventos de encerramento</span>
+    <p>Escolha a sua turma, fique por dentro de tudo e <b>confirme sua presença em cada evento</b>. Assim a gente organiza brindes, atividades e horários conforme a quantidade de alunos. 💛</p>
+  </div>
+</section>
+
+<nav class="abas wrap" aria-label="Turmas">
+  <div class="abas-caixa">
+    <button class="aba" data-tab="adults"><i class="ti ti-user"></i><span><small>Talking Toucans</small><b>ADULTS</b></span></button>
+    <button class="aba" data-tab="kids"><i class="ti ti-mood-kid"></i><span><small>Talking Toucans</small><b>KIDS</b></span></button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="secao"><span id="secaoTitulo">Eventos</span><em id="secaoQtd"></em></div>
+  <div class="eventos" id="eventos"></div>
+  <footer>
+    <img src="assets/logo-retangular.png" alt="Talking Toucans">
+    Dúvidas? É só chamar a sua teacher 🦜
+  </footer>
+</main>
+
+<div class="modal-fundo" id="modal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-topo">
+      <div><b id="modalTitulo"></b><small id="modalSub"></small></div>
+      <button class="modal-fechar" id="modalFechar" type="button" aria-label="Fechar"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-corpo" id="modalCorpo"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://azozqixdyyvijtabvglj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_TCXhWZpW05yEV6aONMsszw_kqPlA0lb';
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+/* cores = pares tag-bg / tag-texto do app */
+const COR = {
+  amarelo:['var(--tt-tag-amarelo-bg)','var(--tt-tag-amarelo-texto)'],
+  teal:['var(--tt-tag-teal-bg)','var(--tt-tag-teal-texto)'],
+  rosa:['var(--tt-tag-rosa-bg)','var(--tt-tag-rosa-texto)'],
+  peri:['var(--tt-tag-periwinkle-bg)','var(--tt-tag-periwinkle-texto)'],
+  coral:['var(--tt-tag-coral-bg)','var(--tt-tag-coral-texto)'],
+  cinza:['var(--tt-tag-cinza-bg)','var(--tt-tag-cinza-texto)'],
+};
+
+/* ───── EVENTOS ─────  (pra esconder um evento, mude show:true pra show:false) */
+const EVENTS = [
+  {
+    id:'spelling-bee', tab:'kids', show:true, capa:'bee', onde:'online', cor:'amarelo', icone:'ti-trophy',
+    titulo:'Toucan Spelling Bee Competition', sub:'A grande competição de soletrar 🐝',
+    pills:[['Todos os níveis','amarelo'],['Online','peri'],['Sem aula neste dia','coral']],
+    ficha:[['ti-calendar','Data','Segunda, 14/12'],['ti-clock','Horário','14h'],['ti-device-laptop','Onde','Online · link especial enviado antes do evento','full']],
+    desc:'Todas as crianças, de todos os níveis, participam juntas no mesmo dia e horário. Bora mostrar tudo o que aprendemos! 🐝',
+    itens:[
+      ['ti-pin','coral','Neste dia <b>não haverá aula</b>, somente o evento.'],
+      ['ti-link','peri','O <b>link será enviado</b> antes do evento. É um link diferente, especial para este dia.'],
+      ['ti-gift','amarelo','Os <b>prêmios dos vencedores</b> serão entregues junto com o material novo.'],
+    ],
+    cal:{start:'20261214T140000', end:'20261214T150000', where:'Online (link enviado pela Talking Toucans)'},
+    form:'kid'
+  },
+  {
+    id:'sunday-funday', tab:'kids', show:true, capa:'park', onde:'Campinas', mapa:'Parque Taquaral Campinas', cor:'teal', icone:'ti-trees',
+    titulo:'Sunday Funday', sub:'Um domingo de atividades no parque ☀️',
+    pills:[['Presencial','teal'],['Com 1 responsável','rosa'],['~1 hora','cinza']],
+    ficha:[['ti-calendar','Data','Domingo, 20/12'],['ti-clock','Horário','10h'],['ti-map-pin','Local','Parque Taquaral, Campinas · portão confirmado mais perto da data','full']],
+    desc:'Uma manhã no parque com várias atividades pra gente se divertir juntos, fora da tela!',
+    itens:[
+      ['ti-users','rosa','O evento é para as crianças, mas pedimos que <b>1 responsável por família</b> esteja presente.'],
+      ['ti-armchair','amarelo','Talvez não tenha lugar pra sentar: <b>tragam cadeira ou banquinho</b> se preferirem.'],
+      ['ti-shirt','teal','Venham com <b>roupa de parque</b>, porque pode ser que a gente se suje um pouquinho!'],
+      ['ti-cloud-rain','peri','Se chover, vamos tentar passar pra <b>segunda (21/12)</b>. Se chover na segunda também, o evento será <b>cancelado</b>.'],
+    ],
+    cal:{start:'20261220T100000', end:'20261220T110000', where:'Parque Taquaral, Campinas - SP'},
+    form:'park'
+  },
+  {
+    id:'show-and-tell', tab:'adults', show:true, capa:'show', onde:'online', cor:'rosa', icone:'ti-microphone-2',
+    titulo:'Show & Tell', sub:'Apresente-se, conecte-se e pratique seu inglês 💬',
+    pills:[['Adults only','rosa'],['Online','peri'],['Sem aula neste dia','coral']],
+    ficha:[['ti-calendar','Data','Terça, 15/12'],['ti-clock','Horário','20h'],['ti-device-laptop','Onde','Online · link especial enviado antes do evento','full']],
+    desc:'Um encontro pra gente se apresentar, se conhecer e criar uma <b>rede de conexão e apoio</b> dentro da Talking Toucans. É o espaço pra mostrar seus <b>serviços ou produtos</b> e praticar o inglês com segurança e conforto.',
+    itens:[
+      ['ti-pin','coral','Neste dia <b>não haverá aula</b>, somente o evento.'],
+      ['ti-link','peri','O <b>link será enviado</b> antes do evento. É um link diferente, especial para este dia.'],
+      ['ti-message-circle','rosa','Vai se apresentar? <b>Confirme com a sua teacher</b> pra gente organizar o tempo e a ordem.'],
+      ['ti-sparkles','amarelo','Do seu jeito, é <b>livre</b>: pode preparar slides, mostrar na câmera, mostrar só uma foto sem ligar a câmera, ou só falar sem mostrar nada.'],
+    ],
+    cal:{start:'20261215T200000', end:'20261215T213000', where:'Online (link enviado pela Talking Toucans)'},
+    form:'show'
+  },
+  {
+    id:'coffee-break', tab:'adults', show:true, capa:'coffee', onde:'Campinas', mapa:'Vila do Grão Taquaral Campinas', cor:'peri', icone:'ti-coffee',
+    titulo:'Coffee Break Campinas', sub:'Bora se conhecer pessoalmente em Campinas! ☕',
+    pills:[['Adults only','rosa'],['Presencial','teal'],['Campinas','amarelo']],
+    ficha:[['ti-calendar','Data','Domingo, 20/12'],['ti-clock','Horário','15h30'],['ti-map-pin','Local','Vila do Grão (Taquaral), Campinas','full']],
+    desc:'Vamos num café pra conversar, trocar ideia, ser feliz e se conhecer pessoalmente!',
+    itens:[
+      ['ti-map-pin','teal','<b>Vila do Grão</b>, no Taquaral, em Campinas. <a href="https://www.google.com/maps/search/?api=1&query=Vila+do+Gr%C3%A3o+Taquaral+Campinas" target="_blank" rel="noopener"><b>Ver no mapa</b></a>'],
+      ['ti-language','peri','Teremos só <b>uma atividade em inglês</b>, no final, e participa quem quiser.'],
+    ],
+    cal:{start:'20261220T153000', end:'20261220T173000', where:'Vila do Grão (Taquaral), Campinas - SP'},
+    form:'simple'
+  },
+  {
+    id:'coffee-break-curitiba', tab:'adults', show:true, capa:'coffee-cwb', onde:'Curitiba', mapa:'Prestinaria Bigorrilho Curitiba', cor:'peri', icone:'ti-coffee',
+    titulo:'Coffee Break Curitiba', sub:'Bora se conhecer pessoalmente em Curitiba! ☕',
+    pills:[['Adults only','rosa'],['Presencial','teal'],['Curitiba','amarelo']],
+    ficha:[['ti-calendar','Data','Domingo, 10/01'],['ti-clock','Horário','15h30'],['ti-map-pin','Local','Prestinaria (Bigorrilho), Curitiba','full']],
+    desc:'Vamos num café pra conversar, trocar ideia, ser feliz e se conhecer pessoalmente!',
+    itens:[
+      ['ti-map-pin','teal','<b>Prestinaria</b>, no Bigorrilho, em Curitiba. <a href="https://www.google.com/maps/search/?api=1&query=Prestinaria+Bigorrilho+Curitiba" target="_blank" rel="noopener"><b>Ver no mapa</b></a>'],
+      ['ti-language','peri','Teremos só <b>uma atividade em inglês</b>, no final, e participa quem quiser.'],
+    ],
+    cal:{start:'20270110T153000', end:'20270110T173000', where:'Prestinaria (Bigorrilho), Curitiba - PR'},
+    form:'simple'
+  },
+];
+
+const FORMS = {
+  kid:{ dica:'Um formulário por criança. Se tiver irmãos, é só enviar de novo.',
+    campos:`<div class="campo"><label>Nome do aluno</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>
+            <div class="campo"><label>Nível</label><div class="opcoes" data-name="level">${['N1','N2','N3','N4','N5','Não sei'].map(v=>`<button type="button" class="opcao" data-v="${v}">${v}</button>`).join('')}</div></div>` },
+  park:{ dica:'Um formulário por família.',
+    campos:`<div class="campo"><label>Nome da(s) criança(s)</label><input name="name" autocomplete="off" placeholder="Ex: Ana e Pedro Silva"></div>
+            <div class="duas">
+              <div class="campo"><label>Quantas crianças?</label><select name="kids">${[1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></div>
+              <div class="campo"><label>Quantos adultos?</label><select name="adults">${[1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></div>
+            </div>` },
+  show:{ dica:'',
+    campos:`<div class="campo"><label>Seu nome</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>
+            <div class="campo"><label>Você vai se apresentar?</label><div class="opcoes" data-name="presenting">${['Sim, vou me apresentar!','Talvez','Só vou assistir'].map(v=>`<button type="button" class="opcao" data-v="${v}">${v}</button>`).join('')}</div></div>` },
+  simple:{ dica:'',
+    campos:`<div class="campo"><label>Seu nome</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>` },
+};
+
+/* ───── render ───── */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pill = (t,c) => `<span class="pill" style="background:${COR[c][0]};color:${COR[c][1]}">${t}</span>`;
+
+function calLink(ev){
+  const p = new URLSearchParams({action:'TEMPLATE', text:ev.titulo+' · Talking Toucans', dates:ev.cal.start+'/'+ev.cal.end, ctz:'America/Sao_Paulo', location:ev.cal.where, details:'Evento de fim de ano da Talking Toucans 🦜'});
+  return 'https://calendar.google.com/calendar/render?'+p.toString();
+}
+
+const fichaHTML = list => list.map(([ic,l,v,cls])=>`<div class="${(cls||'').includes('full')?'full':''}"><div class="f-label">${l}</div><div class="f-box ${(cls||'').includes('breve')?'breve':''}"><i class="ti ${ic}"></i><span>${v}</span></div></div>`).join('');
+const salvo = ev => { try{ return JSON.parse(localStorage.getItem('tt_rsvp_'+ev.id)||'null'); }catch(e){ return null; } };
+
+/* cartão compacto: nome, data, horário, confirmar presença e "mais infos" */
+function cardHTML(ev){
+  const [bg,fg] = COR[ev.cor];
+  return `<article class="card" id="ev-${ev.id}">
+    <img class="capa" src="assets/capas/${ev.capa}.png" alt="${ev.titulo}">
+    <h2 class="so-leitor">${ev.titulo}</h2>
+    <div class="card-sub"><i class="ti ${ev.icone}" style="background:${bg};color:${fg}"></i><span>${ev.sub}</span></div>
+    <div class="ficha">${fichaHTML(ev.ficha.slice(0,2))}</div>
+    ${ev.onde==='online'
+      ? `<div class="onde online"><i class="ti ti-device-laptop"></i>ONLINE<span>· de casa, pelo link</span></div>`
+      : `<a class="onde presencial" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.mapa)}" target="_blank" rel="noopener"><i class="ti ti-map-pin"></i>PRESENCIAL<span>· ${ev.onde.toUpperCase()}</span><em>ver no mapa</em></a>`}
+    <div class="card-acao"></div>
+    <button class="mais" type="button">CLIQUE PARA MAIS INFOS <i class="ti ti-chevron-down"></i></button>
+    <div class="detalhes">
+      <div class="pills" style="margin-top:12px">${ev.pills.map(p=>pill(...p)).join('')}</div>
+      <div class="ficha" style="margin-top:12px">${fichaHTML(ev.ficha.slice(2))}</div>
+      <p class="desc">${ev.desc}</p>
+      <div class="titulo-mini">Combinados</div>
+      <ul class="itens">${ev.itens.map(([ic,c,t])=>`<li><i class="ti ${ic}" style="background:${COR[c][0]};color:${COR[c][1]}"></i><span>${t}</span></li>`).join('')}</ul>
+      <a class="btn-sec" href="${calLink(ev)}" target="_blank" rel="noopener"><i class="ti ti-calendar-plus"></i> Adicionar à minha agenda</a>
+    </div>
+  </article>`;
+}
+
+function cardAcao(ev){
+  const card = document.getElementById('ev-'+ev.id); if(!card) return;
+  const s = salvo(ev);
+  card.querySelector('.card-acao').innerHTML = s
+    ? `<div class="card-status ${s.going?'sim':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-circle-x'}"></i><span><b>${esc(s.name)}</b> ${s.going?'vai participar!':'não vai participar.'}</span></div>
+       <button class="btn-confirmar mudar-resp" type="button"><i class="ti ti-pencil"></i> Mudar resposta</button>`
+    : `<button class="btn-confirmar" type="button"><i class="ti ti-check"></i> Confirmar presença</button>`;
+  card.querySelector('.btn-confirmar').onclick = () => abrirModal(ev);
+}
+
+/* pop-up */
+function abrirModal(ev){
+  $('#modalTitulo').textContent = ev.titulo;
+  $('#modalSub').textContent = ev.ficha.slice(0,2).map(f=>f[2]).join(' · ');
+  rsvpForm($('#modalCorpo'), ev);
+  $('#modal').classList.add('aberto'); document.body.style.overflow='hidden';
+  setTimeout(()=>{ const i=$('#modalCorpo [name=name]'); if(i) i.focus(); }, 50);
+}
+function fecharModal(){ $('#modal').classList.remove('aberto'); document.body.style.overflow=''; }
+
+function rsvpForm(box, ev){
+  const f = FORMS[ev.form];
+  box.innerHTML = `${f.dica?`<p class="dica" style="font-size:12px;color:var(--tt-texto-muted);font-weight:600;margin-bottom:12px">${f.dica}</p>`:''}
+    ${f.campos}
+    <div class="botoes">
+      <button type="button" class="btn sim" data-go="1"><i class="ti ti-check"></i> Vou!</button>
+      <button type="button" class="btn nao" data-go="0"><i class="ti ti-x"></i> Não vou</button>
+    </div>
+    <div class="erro"></div>`;
+  box.querySelectorAll('.opcoes').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('.opcao'); if(!b) return;
+    g.querySelectorAll('.opcao').forEach(o=>o.classList.toggle('on', o===b));
+  }));
+  box.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => send(box, ev, b.dataset.go==='1')));
+}
+
+function showDone(box, ev, s){
+  const dica = s.going
+    ? (ev.id==='show-and-tell' && (s.presenting||'').startsWith('Sim') ? 'Não esquece de combinar com a sua teacher o tempo da sua apresentação! 🎤' : 'Oba! Te esperamos lá! 🦜')
+    : 'Que pena! Se mudar de ideia, é só mudar a resposta. 💛';
+  box.innerHTML = `<div class="ok ${s.going?'':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-mood-sad'} grande"></i>
+    <div><b>${s.going?'Presença confirmada!':'Resposta enviada'}</b><p><b style="display:inline;font-size:13px">${esc(s.name)}</b>${s.going?' vai participar. ':' não vai participar. '}${dica}</p></div></div>
+    <button class="btn sim" type="button">Fechar</button>`;
+  box.querySelector('.btn').onclick = fecharModal;
+  cardAcao(ev);
+}
+
+async function send(box, ev, going){
+  const erro = box.querySelector('.erro'); erro.style.display='none';
+  const inp = box.querySelector('[name=name]'); const name = (inp.value||'').trim();
+  const falha = msg => { erro.textContent = msg; erro.style.display='block'; };
+  if(name.length < 2){ falha('Escreva o nome, por favor 🙂'); inp.focus(); return; }
+  const row = {event_id:ev.id, name, going};
+  const lv = box.querySelector('[data-name=level] .on'); if(lv) row.level = lv.dataset.v;
+  const pr = box.querySelector('[data-name=presenting] .on'); if(pr) row.presenting = pr.dataset.v;
+  if(ev.form==='park'){ row.kids = +box.querySelector('[name=kids]').value; row.adults = +box.querySelector('[name=adults]').value; }
+  if(ev.form==='show' && going && !row.presenting) return falha('Conta pra gente se você vai se apresentar 🙂');
+  box.querySelectorAll('.btn').forEach(b=>b.disabled=true);
+  try{
+    if(!sb) throw new Error('sem conexão');
+    const { error } = await sb.from('event_rsvp').insert(row);
+    if(error) throw error;
+    const s = {name, going, presenting:row.presenting||''};
+    try{ localStorage.setItem('tt_rsvp_'+ev.id, JSON.stringify(s)); }catch(e){}
+    showDone(box, ev, s);
+  }catch(e){
+    console.error(e);
+    falha('Ops, não conseguimos enviar agora. Confira sua internet e tente de novo (ou avise a sua teacher).');
+    box.querySelectorAll('.btn').forEach(b=>b.disabled=false);
+  }
+}
+
+function render(tab){
+  document.querySelectorAll('.aba').forEach(t=>t.classList.toggle('on', t.dataset.tab===tab));
+  const list = EVENTS.filter(e=>e.tab===tab && e.show);
+  $('#secaoTitulo').textContent = tab==='kids' ? 'Eventos Kids' : 'Eventos Adults';
+  $('#secaoQtd').textContent = list.length ? `${list.length} evento${list.length>1?'s':''}` : '';
+  $('#eventos').innerHTML = list.length ? list.map(cardHTML).join('') : '<p class="vazio">Em breve! 🦜</p>';
+  list.forEach(ev=>{
+    cardAcao(ev);
+    const card = document.getElementById('ev-'+ev.id);
+    card.querySelector('.mais').onclick = () => card.classList.toggle('aberto');
+  });
+  try{ localStorage.setItem('tt_events_tab', tab); }catch(e){}
+  const u = new URL(location.href); u.searchParams.set('turma', tab); history.replaceState(null,'',u);
+}
+
+$('#modalFechar').onclick = fecharModal;
+$('#modal').addEventListener('click', e => { if(e.target.id==='modal') fecharModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') fecharModal(); });
+
+document.querySelectorAll('.aba').forEach(t=>t.addEventListener('click', ()=>{
+  render(t.dataset.tab);
+  const y = document.querySelector('.abas').offsetTop; if(window.scrollY > y) window.scrollTo({top:y, behavior:'smooth'});
+}));
+const q = new URLSearchParams(location.search).get('turma');
+let start = (q==='adults'||q==='kids') ? q : null;
+if(!start){ try{ start = localStorage.getItem('tt_events_tab'); }catch(e){} }
+render(start==='adults' ? 'adults' : 'kids');
+</script>
+</body>
+</html>

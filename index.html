@@ -287,7 +287,7 @@ const EVENTS = [
 ];
 
 const FORMS = {
-  kid:{ dica:'Um formulário por criança. Tem irmãos? Depois de enviar, é só clicar em “Confirmar outra criança”.',
+  kid:{ dica:'Um formulário por pessoa. Depois de enviar, é só clicar em “Confirmar mais uma pessoa”.',
     campos:`<div class="campo"><label>Nome do aluno</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>
             <div class="campo"><label>Nível</label><div class="opcoes" data-name="level">${['N1','N2','N3','N4','N5','Não sei'].map(v=>`<button type="button" class="opcao" data-v="${v}">${v}</button>`).join('')}</div></div>` },
   park:{ dica:'Um formulário por família.',
@@ -296,10 +296,10 @@ const FORMS = {
               <div class="campo"><label>Quantas crianças?</label><select name="kids">${[1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></div>
               <div class="campo"><label>Quantos adultos?</label><select name="adults">${[1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></div>
             </div>` },
-  show:{ dica:'',
+  show:{ dica:'Vai mais alguém com você? Depois de enviar, é só clicar em “Confirmar mais uma pessoa”.',
     campos:`<div class="campo"><label>Seu nome</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>
             <div class="campo"><label>Você vai se apresentar?</label><div class="opcoes" data-name="presenting">${['Sim, vou me apresentar!','Talvez','Só vou assistir'].map(v=>`<button type="button" class="opcao" data-v="${v}">${v}</button>`).join('')}</div></div>` },
-  simple:{ dica:'',
+  simple:{ dica:'Vai mais alguém com você? Depois de enviar, é só clicar em “Confirmar mais uma pessoa”.',
     campos:`<div class="campo"><label>Seu nome</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>` },
 };
 
@@ -317,7 +317,7 @@ const fichaHTML = list => list.map(([ic,l,v,cls])=>`<div class="${(cls||'').incl
 /* respostas enviadas deste aparelho: uma lista (irmãos no mesmo celular) */
 const salvo = ev => { try{ const v = JSON.parse(localStorage.getItem('tt_rsvp_'+ev.id)||'null'); return !v ? [] : Array.isArray(v) ? v : [v]; }catch(e){ return []; } };
 function guardar(ev, s){
-  const lista = ev.form==='kid' ? salvo(ev).filter(x => x.name.trim().toLowerCase() !== s.name.trim().toLowerCase()) : [];
+  const lista = ev.form!=='park' ? salvo(ev).filter(x => x.name.trim().toLowerCase() !== s.name.trim().toLowerCase()) : [];
   lista.push(s);
   try{ localStorage.setItem('tt_rsvp_'+ev.id, JSON.stringify(lista)); }catch(e){}
 }
@@ -351,7 +351,7 @@ function cardAcao(ev){
   const lista = salvo(ev);
   card.querySelector('.card-acao').innerHTML = lista.length
     ? lista.map(s=>`<div class="card-status ${s.going?'sim':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-circle-x'}"></i><span><b>${esc(s.name)}</b> ${s.going?'vai participar!':'não vai participar.'}</span></div>`).join('')
-      + (ev.form==='kid' ? `<button class="btn-confirmar outra" type="button"><i class="ti ti-user-plus"></i> Confirmar outra criança</button>` : '')
+      + (ev.form!=='park' ? `<button class="btn-confirmar outra" type="button"><i class="ti ti-user-plus"></i> Confirmar mais uma pessoa</button>` : '')
       + `<button class="btn-confirmar mudar-resp" type="button"><i class="ti ti-pencil"></i> Mudar resposta</button>`
     : `<button class="btn-confirmar" type="button"><i class="ti ti-check"></i> Confirmar presença</button>`;
   card.querySelectorAll('.btn-confirmar').forEach(b => b.onclick = () => abrirModal(ev));
@@ -389,7 +389,7 @@ function showDone(box, ev, s){
     : 'Que pena! Se mudar de ideia, é só mudar a resposta. 💛';
   box.innerHTML = `<div class="ok ${s.going?'':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-mood-sad'} grande"></i>
     <div><b>${s.going?'Presença confirmada!':'Resposta enviada'}</b><p><b style="display:inline;font-size:13px">${esc(s.name)}</b>${s.going?' vai participar. ':' não vai participar. '}${dica}</p></div></div>
-    ${ev.form==='kid' ? `<button class="btn outra-crianca" type="button"><i class="ti ti-user-plus"></i> Confirmar outra criança</button>` : ''}
+    ${ev.form!=='park' ? `<button class="btn outra-crianca" type="button"><i class="ti ti-user-plus"></i> Confirmar mais uma pessoa</button>` : ''}
     <button class="btn sim" type="button">Fechar</button>`;
   box.querySelector('.btn.sim').onclick = fecharModal;
   const outra = box.querySelector('.outra-crianca'); if(outra) outra.onclick = () => abrirModal(ev);

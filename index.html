@@ -70,6 +70,9 @@ button{font-family:var(--tt-font-texto);cursor:pointer}
 .card-status.sim{background:var(--tt-tag-teal-bg);color:var(--tt-tag-teal-texto)}
 .card-status.nao{background:var(--tt-tag-cinza-bg);color:var(--tt-tag-cinza-texto)}
 .btn-confirmar{width:100%;height:46px;margin-top:14px;border-radius:12px;border:none;background:var(--tt-laranja);color:var(--tt-creme);font-family:var(--tt-font-titulo);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-confirmar + .btn-confirmar,.card-status + .card-status{margin-top:8px}
+.btn-confirmar.outra{background:var(--tt-teal)}
+.btn.outra-crianca{width:100%;margin-top:12px;background:var(--tt-teal);color:#fff}
 .btn-confirmar.mudar-resp{background:var(--tt-campo-bg);color:var(--tt-preto)}
 .mais{margin-top:10px;width:100%;background:none;border:none;font-family:var(--tt-font-titulo);font-weight:600;font-size:13px;letter-spacing:.06em;color:var(--tt-texto-muted);display:flex;align-items:center;justify-content:center;gap:6px;padding:6px}
 .mais i{transition:transform .2s}
@@ -284,7 +287,7 @@ const EVENTS = [
 ];
 
 const FORMS = {
-  kid:{ dica:'Um formulário por criança. Se tiver irmãos, é só enviar de novo.',
+  kid:{ dica:'Um formulário por criança. Tem irmãos? Depois de enviar, é só clicar em “Confirmar outra criança”.',
     campos:`<div class="campo"><label>Nome do aluno</label><input name="name" autocomplete="off" placeholder="Nome e sobrenome"></div>
             <div class="campo"><label>Nível</label><div class="opcoes" data-name="level">${['N1','N2','N3','N4','N5','Não sei'].map(v=>`<button type="button" class="opcao" data-v="${v}">${v}</button>`).join('')}</div></div>` },
   park:{ dica:'Um formulário por família.',
@@ -311,7 +314,13 @@ function calLink(ev){
 }
 
 const fichaHTML = list => list.map(([ic,l,v,cls])=>`<div class="${(cls||'').includes('full')?'full':''}"><div class="f-label">${l}</div><div class="f-box ${(cls||'').includes('breve')?'breve':''}"><i class="ti ${ic}"></i><span>${v}</span></div></div>`).join('');
-const salvo = ev => { try{ return JSON.parse(localStorage.getItem('tt_rsvp_'+ev.id)||'null'); }catch(e){ return null; } };
+/* respostas enviadas deste aparelho: uma lista (irmãos no mesmo celular) */
+const salvo = ev => { try{ const v = JSON.parse(localStorage.getItem('tt_rsvp_'+ev.id)||'null'); return !v ? [] : Array.isArray(v) ? v : [v]; }catch(e){ return []; } };
+function guardar(ev, s){
+  const lista = ev.form==='kid' ? salvo(ev).filter(x => x.name.trim().toLowerCase() !== s.name.trim().toLowerCase()) : [];
+  lista.push(s);
+  try{ localStorage.setItem('tt_rsvp_'+ev.id, JSON.stringify(lista)); }catch(e){}
+}
 
 /* cartão compacto: nome, data, horário, confirmar presença e "mais infos" */
 function cardHTML(ev){
@@ -339,12 +348,13 @@ function cardHTML(ev){
 
 function cardAcao(ev){
   const card = document.getElementById('ev-'+ev.id); if(!card) return;
-  const s = salvo(ev);
-  card.querySelector('.card-acao').innerHTML = s
-    ? `<div class="card-status ${s.going?'sim':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-circle-x'}"></i><span><b>${esc(s.name)}</b> ${s.going?'vai participar!':'não vai participar.'}</span></div>
-       <button class="btn-confirmar mudar-resp" type="button"><i class="ti ti-pencil"></i> Mudar resposta</button>`
+  const lista = salvo(ev);
+  card.querySelector('.card-acao').innerHTML = lista.length
+    ? lista.map(s=>`<div class="card-status ${s.going?'sim':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-circle-x'}"></i><span><b>${esc(s.name)}</b> ${s.going?'vai participar!':'não vai participar.'}</span></div>`).join('')
+      + (ev.form==='kid' ? `<button class="btn-confirmar outra" type="button"><i class="ti ti-user-plus"></i> Confirmar outra criança</button>` : '')
+      + `<button class="btn-confirmar mudar-resp" type="button"><i class="ti ti-pencil"></i> Mudar resposta</button>`
     : `<button class="btn-confirmar" type="button"><i class="ti ti-check"></i> Confirmar presença</button>`;
-  card.querySelector('.btn-confirmar').onclick = () => abrirModal(ev);
+  card.querySelectorAll('.btn-confirmar').forEach(b => b.onclick = () => abrirModal(ev));
 }
 
 /* pop-up */
@@ -379,8 +389,10 @@ function showDone(box, ev, s){
     : 'Que pena! Se mudar de ideia, é só mudar a resposta. 💛';
   box.innerHTML = `<div class="ok ${s.going?'':'nao'}"><i class="ti ${s.going?'ti-circle-check':'ti-mood-sad'} grande"></i>
     <div><b>${s.going?'Presença confirmada!':'Resposta enviada'}</b><p><b style="display:inline;font-size:13px">${esc(s.name)}</b>${s.going?' vai participar. ':' não vai participar. '}${dica}</p></div></div>
+    ${ev.form==='kid' ? `<button class="btn outra-crianca" type="button"><i class="ti ti-user-plus"></i> Confirmar outra criança</button>` : ''}
     <button class="btn sim" type="button">Fechar</button>`;
-  box.querySelector('.btn').onclick = fecharModal;
+  box.querySelector('.btn.sim').onclick = fecharModal;
+  const outra = box.querySelector('.outra-crianca'); if(outra) outra.onclick = () => abrirModal(ev);
   cardAcao(ev);
 }
 
@@ -400,7 +412,7 @@ async function send(box, ev, going){
     const { error } = await sb.from('event_rsvp').insert(row);
     if(error) throw error;
     const s = {name, going, presenting:row.presenting||''};
-    try{ localStorage.setItem('tt_rsvp_'+ev.id, JSON.stringify(s)); }catch(e){}
+    guardar(ev, s);
     showDone(box, ev, s);
   }catch(e){
     console.error(e);

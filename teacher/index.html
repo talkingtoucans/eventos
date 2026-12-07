@@ -95,14 +95,11 @@ function evBlock(ev){
   const cur = rows.filter(r=>live.has(r.id));
   const yes = cur.filter(r=>r.going), no = cur.filter(r=>!r.going);
   let stats = `<span class="stat yes">✅ Vão: ${yes.length}</span><span class="stat no">❌ Não vão: ${no.length}</span>`;
-  if(ev.id==='sunday-funday'){
-    stats += `<span class="stat">🧒 Crianças: ${yes.reduce((a,r)=>a+(r.kids||0),0)}</span><span class="stat">🧑 Adultos: ${yes.reduce((a,r)=>a+(r.adults||0),0)}</span>`;
-  }
   if(ev.id==='show-and-tell'){
     stats += `<span class="stat">🎤 Vão se apresentar: ${yes.filter(r=>(r.presenting||'').startsWith('Sim')).length}</span><span class="stat">🤔 Talvez: ${yes.filter(r=>r.presenting==='Talvez').length}</span>`;
   }
-  const extraH = ev.id==='spelling-bee' ? '<th>Nível</th>' : ev.id==='sunday-funday' ? '<th>Crianças</th><th>Adultos</th>' : ev.id==='show-and-tell' ? '<th>Apresentação</th>' : '';
-  const extra = r => ev.id==='spelling-bee' ? `<td>${esc(r.level||'—')}</td>` : ev.id==='sunday-funday' ? `<td>${r.kids??'—'}</td><td>${r.adults??'—'}</td>` : ev.id==='show-and-tell' ? `<td>${esc(r.presenting||'—')}</td>` : '';
+  const extraH = ev.id==='spelling-bee' ? '<th>Nível</th>' : ev.id==='show-and-tell' ? '<th>Apresentação</th>' : '';
+  const extra = r => ev.id==='spelling-bee' ? `<td>${esc(r.level||'—')}</td>` : ev.id==='show-and-tell' ? `<td>${esc(r.presenting||'—')}</td>` : '';
   const sorted = [...rows].sort((a,b)=> (live.has(b.id)-live.has(a.id)) || (b.going-a.going) || a.name.localeCompare(b.name));
   const table = rows.length ? `<table><thead><tr><th>Nome</th><th>Resposta</th>${extraH}<th>Quando</th><th></th></tr></thead><tbody>
     ${sorted.map(r=>`<tr class="${!live.has(r.id)?'old':(r.going?'':'no')}"><td><b>${esc(r.name)}</b></td><td>${r.going?'✅ Vai':'❌ Não vai'}</td>${extra(r)}<td class="small">${fmt(r.created_at)}</td>
